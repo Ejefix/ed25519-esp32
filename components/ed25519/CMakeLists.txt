@@ -7,7 +7,7 @@ idf_component_register(
     INCLUDE_DIRS
         "include"
         "third_party/tweetnacl"
-    REQUIRES
+    PRIV_REQUIRES
         esp_hw_support
 )
 
