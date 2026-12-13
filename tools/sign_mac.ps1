@@ -1,17 +1,24 @@
 ﻿# sign_mac.ps1 - sign a board MAC with the manufacturer key.
 #
-# Reads certs/mfr_sk.pem (the only place for the private key), signs the
-# deviceId (8 bytes BE) and writes:
-#   components/ed25519/include/device_signature.h
-#   certs/device_signature.bin
+# Reads <project>/certs/mfr_sk.pem (the only place for the private key), signs
+# the deviceId (8 bytes BE) and writes:
+#
+#   <OutDir>/device_signature.h          (default: <project>/certs)
+#   <project>/certs/device_signature.bin (the canonical record of the key use)
+#
+# The header lands in certs/ of the project that builds the firmware: the
+# ed25519 component takes it from <project>/certs/device_signature.h, so no
+# absolute path and no copy inside the component is needed.
 #
 # Usage:
 #   .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
-#   .\tools\sign_mac.ps1 -Mac 75392978027992
+#   .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44 -OutDir D:\MIDCA_IDF\ESP_NOW_NODE\certs
 
 param(
     [Parameter(Mandatory = $true)]
-    [string]$Mac
+    [string]$Mac,
+
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,8 +26,13 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $keyPath = Join-Path $projectRoot "certs\mfr_sk.pem"
 $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
-$header = Join-Path $projectRoot "components\ed25519\include\device_signature.h"
 $sigBin = Join-Path $projectRoot "certs\device_signature.bin"
+
+if (-not $OutDir) {
+    $OutDir = Join-Path $projectRoot "certs"
+}
+$OutDir = [System.IO.Path]::GetFullPath($OutDir)
+$header = Join-Path $OutDir "device_signature.h"
 
 if (-not (Test-Path $keyPath)) {
     throw "Private key not found: $keyPath. Put mfr_sk.pem into certs/ (it is not in git)."
@@ -82,9 +94,8 @@ $($rows -join "`r`n")
 };
 "@
 
-$headerDir = Split-Path $header -Parent
-if (-not (Test-Path $headerDir)) {
-    New-Item -ItemType Directory -Force -Path $headerDir | Out-Null
+if (-not (Test-Path $OutDir)) {
+    New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 }
 [System.IO.File]::WriteAllText($header, $headerText, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -92,3 +103,6 @@ Write-Host "MAC:       $Mac"
 Write-Host "deviceId:  $deviceId"
 Write-Host "signature: $sigBin"
 Write-Host "header:    $header"
+Write-Host ""
+Write-Host "The project that builds the firmware reads <project>/certs/device_signature.h."
+Write-Host "Copy this header there if the project is not the Ed25519 project itself."

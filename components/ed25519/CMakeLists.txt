@@ -30,7 +30,8 @@ endif()
 set(_include_dirs "include" "third_party/tweetnacl")
 
 if(EXISTS "${_sig_dir}/device_signature.h")
-    list(APPEND _include_dirs "${_sig_dir}")
+    # The project signature must win over any stale copy inside the component.
+    list(INSERT _include_dirs 0 "${_sig_dir}")
 endif()
 
 idf_component_register(
