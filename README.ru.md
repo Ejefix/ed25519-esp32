@@ -12,11 +12,13 @@
 - `ed25519::signature(out)` — прочитать подпись производителя, зашитую в
   прошивку для этой платы (из `device_signature.h`).
 - Внутри — TweetNaCl (`crypto_sign_open`), без динамического выделения памяти.
-- Демо-консоль: ввести `<MAC|deviceId> <128 hex>` и получить `верно` / `неверно`.
+- Демо-консоль: ввести `<MAC|deviceId> <128 hex>` и получить `valid` / `invalid`
+  (вывод на английском).
 
 ## Как это работает
 
-- Открытый ключ производителя — `manufacturer_key.h` (32 байта).
+- Открытый ключ производителя — `manufacturer_key.h` (32 байта), генерируется
+  из `certs/mfr_pk.pem`.
 - Подписываемое сообщение — `deviceId`: MAC платы как little-endian `uint64`,
   затем big-endian (8 байт).
 - Проверка — TweetNaCl (`crypto_sign_open`), см.
@@ -27,16 +29,18 @@
 ```
 Ed25519/
 ├── CMakeLists.txt                  проект (ESP-IDF)
-├── certs/
-│   ├── mfr_pk.pem                  ОТКРЫТЫЙ ключ производителя (в git)
-│   ├── mfr_sk.pem                  ЗАКРЫТЫЙ ключ (в .gitignore)
+├── certs/                          ключи производителя (в git их нет)
+│   ├── mfr_pk.pem                  ОТКРЫТЫЙ ключ производителя
+│   ├── mfr_sk.pem                  ЗАКРЫТЫЙ ключ производителя
 │   └── README.md
 ├── tools/
-│   └── sign_mac.ps1                подписывает MAC платы -> device_signature.h
+│   ├── gen_keys.ps1                создаёт пару ключей в certs/
+│   ├── sign_mac.ps1                подписывает MAC платы -> device_signature.h
+│   └── embed_pubkey.py             certs/mfr_pk.pem -> manufacturer_key.h
 ├── components/ed25519/             переиспользуемый компонент
 │   ├── include/
 │   │   ├── ed25519.h               C++-фасад (namespace ed25519)
-│   │   ├── manufacturer_key.h      открытый ключ (из certs/mfr_pk.pem)
+│   │   ├── manufacturer_key.h      из certs/mfr_pk.pem (в git не хранится)
 │   │   ├── manufacturer_signature.h
 │   │   ├── device_signature.h      подпись платы (в git не хранится)
 │   │   └── init_result.h
@@ -49,20 +53,22 @@ Ed25519/
 ## Ключи и сертификаты
 
 Пара ключей производителя лежит в `certs/` — это единственное место, откуда
-их берут сборка и скрипты.
+их берут сборка и скрипты. **Ни один ключ в git не хранится.**
 
 | Файл | Что это | В git |
 |---|---|---|
-| `certs/mfr_pk.pem` | открытый ключ (`BEGIN PUBLIC KEY`, Ed25519) | да — он публичный |
-| `certs/mfr_sk.pem` | закрытый ключ (`BEGIN PRIVATE KEY`) | **нет** — секрет |
-| `certs/device_signature.bin` | подпись MAC конкретной платы | нет |
+| `certs/mfr_pk.pem` | **ОТКРЫТЫЙ** ключ производителя (`BEGIN PUBLIC KEY`) | нет |
+| `certs/mfr_sk.pem` | **ЗАКРЫТЫЙ** ключ производителя (`BEGIN PRIVATE KEY`) | нет |
+| `certs/device_signature.bin` | подпись MAC конкретной платы (64 байта) | нет |
 
-**Никогда не коммитьте `mfr_sk.pem`.** Кто получит закрытый ключ — сможет
+`manufacturer_key.h` генерируется из `certs/mfr_pk.pem` при сборке
+(`tools/embed_pubkey.py`), поэтому открытый ключ существует только в `certs/`.
+
+**Никогда не публикуйте `mfr_sk.pem`.** Кто получит закрытый ключ — сможет
 подписать любой deviceId, и проверка «наша ли плата» станет бессмысленной.
-Положите его в `certs/` локально — он уже в `.gitignore`.
 
-Открытый ключ, зашитый в `manufacturer_key.h`, — это 32 байта из
-`certs/mfr_pk.pem`.
+В свежем клоне ключей нет: сборка остановится с сообщением на двух языках,
+пока вы не положите их в `certs/`.
 
 ## Создать ключи (первый раз)
 
@@ -72,6 +78,9 @@ Ed25519/
 
 Если ключи уже есть, `-Force` перезапишет (старые сохранятся как `*.bak-*`).
 Смена ключей делает недействительными все прежние `device_signature.h`.
+
+Если у вас уже есть пара ключей производителя — просто скопируйте
+`mfr_pk.pem` и `mfr_sk.pem` в `certs/`, генерировать новые не нужно.
 
 ## Подписать плату
 

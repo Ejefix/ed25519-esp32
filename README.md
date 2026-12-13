@@ -12,11 +12,12 @@ address) using the manufacturer's public key.
 - `ed25519::signature(out)` — read the manufacturer signature baked into the
   firmware for this board (from `device_signature.h`).
 - TweetNaCl (`crypto_sign_open`) under the hood — no dynamic allocation.
-- Console demo: type `<MAC|deviceId> <128 hex>` and get `верно` / `неверно`.
+- Console demo: type `<MAC|deviceId> <128 hex>` and get `valid` / `invalid`.
 
 ## How it works
 
-- The manufacturer public key is `manufacturer_key.h` (32 bytes).
+- The manufacturer public key is `manufacturer_key.h` (32 bytes), generated
+  from `certs/mfr_pk.pem`.
 - The signed message is the `deviceId`: the board MAC as a little-endian
   `uint64`, then encoded big-endian (8 bytes).
 - Verification uses TweetNaCl (`crypto_sign_open`), see
@@ -27,18 +28,20 @@ address) using the manufacturer's public key.
 ```
 Ed25519/
 ├── CMakeLists.txt                  project (ESP-IDF)
-├── certs/
-│   ├── mfr_pk.pem                  manufacturer PUBLIC key (committed)
-│   ├── mfr_sk.pem                  manufacturer PRIVATE key (git-ignored)
+├── certs/                          manufacturer keys (not in git)
+│   ├── mfr_pk.pem                  manufacturer PUBLIC key
+│   ├── mfr_sk.pem                  manufacturer PRIVATE key
 │   └── README.md
 ├── tools/
-│   └── sign_mac.ps1                signs a board MAC -> device_signature.h
+│   ├── gen_keys.ps1                creates the key pair in certs/
+│   ├── sign_mac.ps1                signs a board MAC -> device_signature.h
+│   └── embed_pubkey.py             certs/mfr_pk.pem -> manufacturer_key.h
 ├── components/ed25519/             the reusable component
 │   ├── include/
 │   │   ├── ed25519.h               C++ facade (namespace ed25519)
-│   │   ├── manufacturer_key.h      manufacturer public key (from certs/mfr_pk.pem)
+│   │   ├── manufacturer_key.h      generated from certs/mfr_pk.pem (not in git)
 │   │   ├── manufacturer_signature.h
-│   │   ├── device_signature.h      per-board signature (git-ignored)
+│   │   ├── device_signature.h      per-board signature (not in git)
 │   │   └── init_result.h
 │   ├── src/
 │   └── third_party/tweetnacl/
@@ -49,20 +52,22 @@ Ed25519/
 ## Keys and certificates
 
 The manufacturer key pair lives in `certs/` — this is the only place the
-build and the tools read it from.
+build and the tools read it from. **None of the keys is stored in git.**
 
 | File | What | In git |
 |---|---|---|
-| `certs/mfr_pk.pem` | public key (`BEGIN PUBLIC KEY`, Ed25519) | yes — it is public |
-| `certs/mfr_sk.pem` | private key (`BEGIN PRIVATE KEY`) | **no** — a secret |
-| `certs/device_signature.bin` | per-board signature | no |
+| `certs/mfr_pk.pem` | manufacturer **PUBLIC** key (`BEGIN PUBLIC KEY`) | no |
+| `certs/mfr_sk.pem` | manufacturer **PRIVATE** key (`BEGIN PRIVATE KEY`) | no |
+| `certs/device_signature.bin` | per-board signature (64 bytes) | no |
 
-**Never commit `mfr_sk.pem`.** Anyone with the private key can sign any
-deviceId and the manufacturer check becomes meaningless. Put it into `certs/`
-locally — it is already in `.gitignore`.
+`manufacturer_key.h` is generated from `certs/mfr_pk.pem` at build time
+(`tools/embed_pubkey.py`), so the public key exists only in `certs/`.
 
-The public key baked into `manufacturer_key.h` is the 32-byte key from
-`certs/mfr_pk.pem`.
+**Never publish `mfr_sk.pem`.** Anyone with the private key can sign any
+deviceId and the manufacturer check becomes meaningless.
+
+A fresh clone has no keys: the build stops with a bilingual message until you
+put them into `certs/`.
 
 ## Create the keys (first time)
 
@@ -72,6 +77,9 @@ The public key baked into `manufacturer_key.h` is the 32-byte key from
 
 If keys already exist, `-Force` overwrites them (old ones are backed up).
 Changing the keys invalidates all previous `device_signature.h`.
+
+If you already have the manufacturer key pair, just copy `mfr_pk.pem` and
+`mfr_sk.pem` into `certs/` — no need to generate new ones.
 
 ## Sign a board
 
