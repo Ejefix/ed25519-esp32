@@ -1,0 +1,22 @@
+# Сборка ESP-IDF
+build/
+build_ninja/
+managed_components/
+sdkconfig
+sdkconfig.old
+sdkconfig.old.*
+dependencies.lock
+.cache/
+.vscode/
+
+# Подпись платы и её сырой вид — генерируются под конкретный MAC, в git не кладём.
+# Шаблон: device_signature.h.example
+device_signature.h
+sig.bin
+*.bin
+
+# Резервные копии и логи
+sdkconfig.bak-*
+sdkconfig.defaults.bak-*
+*.bak-*
+*.log
