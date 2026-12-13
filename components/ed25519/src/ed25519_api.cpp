@@ -1,15 +1,15 @@
-#include "ed25519.h"
+#include "ed25519_api.h"
 
 #include "manufacturer_signature.h"
 
 #include <cstring>
 
 /*
- * Facade between the C++ API (namespace ed25519) and the ManufacturerSignature
+ * Facade between the C++ API (namespace ed25519API) and the ManufacturerSignature
  * class. No logic here — method calls only.
  */
 
-namespace ed25519
+namespace ed25519API
 {
     Ed25519Result verify(uint64_t deviceId, const uint8_t *signature)
     {
@@ -46,4 +46,4 @@ namespace ed25519
         std::memcpy(out, sig, kSignatureSize);
         return Ed25519Result::Ok;
     }
-} // namespace ed25519
+} // namespace ed25519API

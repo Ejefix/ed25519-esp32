@@ -12,7 +12,7 @@
  * device_signature.h). It exposes exactly two functions: verify a foreign
  * signature and read the local one.
  */
-namespace ed25519
+namespace ed25519API
 {
     /* Ed25519 signature length, bytes. */
     constexpr std::size_t kSignatureSize = 64;
@@ -32,4 +32,4 @@ namespace ed25519
      * firmware has no signature, BadArgument for a null pointer.
      */
     Ed25519Result signature(uint8_t out[kSignatureSize]);
-} // namespace ed25519
+} // namespace ed25519API

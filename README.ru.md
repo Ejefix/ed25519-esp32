@@ -10,8 +10,8 @@
 
 ## Возможности
 
-- `ed25519::verify(deviceId, signature)` — проверить 64-байтную подпись.
-- `ed25519::signature(out)` — прочитать подпись производителя, зашитую в
+- `ed25519API::verify(deviceId, signature)` — проверить 64-байтную подпись.
+- `ed25519API::signature(out)` — прочитать подпись производителя, зашитую в
   прошивку для этой платы (из `device_signature.h`).
 - Внутри — TweetNaCl (`crypto_sign_open`), без динамического выделения памяти.
 - Демо-консоль: ввести `<MAC|deviceId> <128 hex>` и получить `valid` / `invalid`.
@@ -32,7 +32,7 @@ Ed25519/
 ├── CMakeLists.txt                  проект (ESP-IDF)
 ├── components/ed25519/             переиспользуемый компонент
 │   ├── include/
-│   │   ├── ed25519.h               C++-фасад (namespace ed25519)
+│   │   ├── ed25519.h               C++-фасад (namespace ed25519API)
 │   │   ├── ed25519_result.h
 │   │   ├── manufacturer_signature.h
 │   │   └── manufacturer_key.h      из ОТКРЫТОГО ключа (в git не хранится)
@@ -125,7 +125,7 @@ idf.py build
 ## API
 
 ```cpp
-namespace ed25519
+namespace ed25519API
 {
     constexpr std::size_t kSignatureSize = 64;
 

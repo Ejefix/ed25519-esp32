@@ -10,8 +10,8 @@ address) using the manufacturer's public key.
 
 ## Features
 
-- `ed25519::verify(deviceId, signature)` — verify a 64-byte signature.
-- `ed25519::signature(out)` — read the manufacturer signature baked into the
+- `ed25519API::verify(deviceId, signature)` — verify a 64-byte signature.
+- `ed25519API::signature(out)` — read the manufacturer signature baked into the
   firmware for this board (from `device_signature.h`).
 - TweetNaCl (`crypto_sign_open`) under the hood — no dynamic allocation.
 - Console demo: type `<MAC|deviceId> <128 hex>` and get `valid` / `invalid`.
@@ -32,7 +32,7 @@ Ed25519/
 ├── CMakeLists.txt                  project (ESP-IDF)
 ├── components/ed25519/             the reusable component
 │   ├── include/
-│   │   ├── ed25519.h               C++ facade (namespace ed25519)
+│   │   ├── ed25519.h               C++ facade (namespace ed25519API)
 │   │   ├── ed25519_result.h
 │   │   ├── manufacturer_signature.h
 │   │   └── manufacturer_key.h      generated from the PUBLIC key (not in git)
@@ -126,7 +126,7 @@ idf.py build
 ## API
 
 ```cpp
-namespace ed25519
+namespace ed25519API
 {
     constexpr std::size_t kSignatureSize = 64;
 

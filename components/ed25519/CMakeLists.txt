@@ -24,7 +24,7 @@ endif()
 
 idf_component_register(
     SRCS
-        "src/ed25519.cpp"
+        "src/ed25519_api.cpp"
         "src/ed25519_result.cpp"
         "src/manufacturer_signature.cpp"
         "third_party/tweetnacl/tweetnacl.c"
