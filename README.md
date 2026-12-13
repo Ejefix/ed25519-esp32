@@ -2,6 +2,8 @@
 
 **English** | [Русский](README.ru.md)
 
+Part of the [MIDCA](https://midca.by) project — open components of the MIDCA control system.
+
 A standalone ESP-IDF (ESP32-S3) project with a reusable `ed25519` component.
 The board verifies an Ed25519 signature over its own **deviceId** (the MAC
 address) using the manufacturer's public key.
