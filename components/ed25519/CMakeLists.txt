@@ -1,3 +1,24 @@
+# ---------------------------------------------------------------------------
+# This component is self-contained: nothing is taken from the surrounding
+# project by relative paths, so it can be used as a git dependency.
+#
+# Two inputs are per-deployment and are never stored in git. The consumer
+# provides both as cache variables (set before project()):
+#
+#   ED25519_PUBKEY_PEM           - manufacturer PUBLIC key (mfr_pk.pem).
+#                                  manufacturer_key.h is generated from it.
+#                                  Fallback: certs/ next to components/.
+#
+#   ED25519_DEVICE_SIGNATURE_DIR - directory holding device_signature.h,
+#                                  the per-board signature.
+#                                  Fallback: the component's own include/.
+# ---------------------------------------------------------------------------
+set(_include_dirs "include" "third_party/tweetnacl")
+
+if(ED25519_DEVICE_SIGNATURE_DIR)
+    list(APPEND _include_dirs "${ED25519_DEVICE_SIGNATURE_DIR}")
+endif()
+
 idf_component_register(
     SRCS
         "src/ed25519.cpp"
@@ -5,8 +26,7 @@ idf_component_register(
         "third_party/tweetnacl/tweetnacl.c"
         "third_party/tweetnacl/randombytes.c"
     INCLUDE_DIRS
-        "include"
-        "third_party/tweetnacl"
+        ${_include_dirs}
     PRIV_REQUIRES
         esp_hw_support
 )
@@ -15,17 +35,6 @@ idf_component_register(
 set_source_files_properties("third_party/tweetnacl/tweetnacl.c"
     PROPERTIES COMPILE_OPTIONS "-w")
 
-# ---------------------------------------------------------------------------
-# manufacturer_key.h is generated from the manufacturer PUBLIC key (mfr_pk.pem).
-#
-# The key is not stored in git, so this component is self-contained and takes
-# the key location from the consumer:
-#
-#     set(ED25519_PUBKEY_PEM "<path>/mfr_pk.pem" CACHE FILEPATH "")
-#
-# ...set before project(). If it is not set, the key of the source project is
-# used (certs/ next to components/), which keeps the standalone build working.
-# ---------------------------------------------------------------------------
 set(_pubkey_pem "${ED25519_PUBKEY_PEM}")
 if(NOT _pubkey_pem)
     set(_pubkey_pem "${CMAKE_CURRENT_LIST_DIR}/../../certs/mfr_pk.pem")
