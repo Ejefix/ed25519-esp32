@@ -28,7 +28,7 @@ Ed25519Result ManufacturerSignature::init()
     std::memcpy(signature, kDeviceSignature, kLength);
     ready = true;
 
-    std::printf("[SIG] manufacturer signature taken from the firmware\n");
+    std::printf("[Ed25519] manufacturer signature taken from the firmware\n");
     print();
     return Ed25519Result::Ok;
 }
@@ -64,7 +64,7 @@ void ManufacturerSignature::print()
         text[i * 2 + 1] = kHex[signature[i] & 0x0F];
     }
 
-    std::printf("[SIG] sig = %s\n", text);
+    std::printf("[Ed25519] sig = %s\n", text);
 }
 
 Ed25519Result ManufacturerSignature::verifyForMac(const uint64_t mac, const uint8_t *signature)

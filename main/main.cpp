@@ -135,7 +135,7 @@ extern "C" void app_main(void)
 
     if (esp_console_new_repl_usb_serial_jtag(&devConfig, &replConfig, &repl) != ESP_OK)
     {
-        std::printf("CONSOLE: failed to create REPL\n");
+        std::printf("[Ed25519] failed to create REPL\n");
     }
 
     // Drain leftovers from the previous session so they do not pollute the line.
@@ -147,11 +147,11 @@ extern "C" void app_main(void)
         }
     }
 
-    std::printf("\n=== Ed25519: manufacturer signature verification ===\n");
-    std::printf("local signature (this board):\n");
+    std::printf("\n[Ed25519] manufacturer signature verification\n");
+    std::printf("[Ed25519] local signature (this board):\n");
     ManufacturerSignature::print();
-    std::printf("local deviceId: %llu\n", static_cast<unsigned long long>(ownId));
-    std::printf("Input format: <deviceId|MAC> <signature 128 hex>\n");
+    std::printf("[Ed25519] local deviceId: %llu\n", static_cast<unsigned long long>(ownId));
+    std::printf("[Ed25519] Input format: <deviceId|MAC> <signature 128 hex>\n");
     std::printf("===================================================\n");
 
     for (;;)
@@ -170,7 +170,7 @@ extern "C" void app_main(void)
 
             if (std::sscanf(line, "%39s %159s", macText, sigText) != 2)
             {
-                std::printf("usage: <deviceId|MAC> <signature 128 hex>\n");
+                std::printf("[Ed25519] usage: <deviceId|MAC> <signature 128 hex>\n");
             }
             else
             {
@@ -179,16 +179,16 @@ extern "C" void app_main(void)
 
                 if (!parseMacOrDeviceId(macText, targetId))
                 {
-                    std::printf("invalid MAC/deviceId: %s\n", macText);
+                    std::printf("[Ed25519] invalid MAC/deviceId: %s\n", macText);
                 }
                 else if (!parseHex(sigText, signature, sizeof(signature)))
                 {
-                    std::printf("invalid signature: exactly 128 hex characters required\n");
+                    std::printf("[Ed25519] invalid signature: exactly 128 hex characters required\n");
                 }
                 else
                 {
                     const bool ok = ManufacturerSignature::verifyForMac(targetId, signature) == Ed25519Result::Ok;
-                    std::printf("%s\n", ok ? "valid" : "invalid");
+                    std::printf("[Ed25519] %s\n", ok ? "valid" : "invalid");
                 }
             }
         }
