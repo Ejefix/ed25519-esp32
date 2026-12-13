@@ -90,6 +90,20 @@ If you already have the manufacturer key pair, just copy `mfr_pk.pem` and
 Reads `certs/mfr_sk.pem`, signs the deviceId (MAC) and writes
 `components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
 
+### Re-sign / update the signature
+
+`device_signature.h` is per-board: a firmware signed for one board fails on
+another (the check prints `[ALERT]`). Re-sign with the target board's MAC (or
+deviceId) and rebuild:
+
+```powershell
+.\tools\sign_mac.ps1 -Mac <MAC or deviceId>
+idf.py build
+```
+
+`deviceId` is the MAC as a little-endian uint64 — the value the board prints as
+`local deviceId: ...`.
+
 ## API
 
 ```cpp

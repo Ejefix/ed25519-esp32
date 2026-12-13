@@ -91,6 +91,20 @@ Ed25519/
 Читает `certs/mfr_sk.pem`, подписывает deviceId (MAC) и пишет
 `components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
 
+### Переподписать / обновить подпись
+
+`device_signature.h` — под конкретную плату: прошивка, подписанная под одну
+плату, не пройдёт проверку на другой (в логе будет `[ALERT]`). Переподпишите
+под нужную плату и пересоберите:
+
+```powershell
+.\tools\sign_mac.ps1 -Mac <MAC или deviceId>
+idf.py build
+```
+
+`deviceId` — это MAC как little-endian uint64, его печатает сама плата:
+`local deviceId: ...`.
+
 ## API
 
 ```cpp
