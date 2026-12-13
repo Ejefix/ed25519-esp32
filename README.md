@@ -19,7 +19,7 @@ address) using the manufacturer's public key.
 ## How it works
 
 - The manufacturer public key is `manufacturer_key.h` (32 bytes), generated
-  from `certs/mfr_pk.pem`.
+  from the PUBLIC key at build time.
 - The signed message is the `deviceId`: the board MAC as a little-endian
   `uint64`, then encoded big-endian (8 bytes).
 - Verification uses TweetNaCl (`crypto_sign_open`), see
@@ -30,73 +30,90 @@ address) using the manufacturer's public key.
 ```
 Ed25519/
 ├── CMakeLists.txt                  project (ESP-IDF)
-├── certs/                          manufacturer keys (not in git)
-│   ├── mfr_pk.pem                  manufacturer PUBLIC key
-│   ├── mfr_sk.pem                  manufacturer PRIVATE key
-│   └── README.md
-├── tools/
-│   ├── gen_keys.ps1                creates the key pair in certs/
-│   ├── sign_mac.ps1                signs a board MAC -> device_signature.h
-│   └── embed_pubkey.py             certs/mfr_pk.pem -> manufacturer_key.h
 ├── components/ed25519/             the reusable component
 │   ├── include/
 │   │   ├── ed25519.h               C++ facade (namespace ed25519)
-│   │   ├── manufacturer_key.h      generated from certs/mfr_pk.pem (not in git)
+│   │   ├── ed25519_result.h
 │   │   ├── manufacturer_signature.h
-│   │   ├── device_signature.h      per-board signature (not in git)
-│   │   └── ed25519_result.h
+│   │   └── manufacturer_key.h      generated from the PUBLIC key (not in git)
+│   ├── certs/                      keys and signature (see below)
+│   │   ├── README.md               "what goes here" (in git)
+│   │   ├── device_signature.h.example  template (in git)
+│   │   ├── mfr_pk.pem              PUBLIC key (not in git; may be a link)
+│   │   ├── mfr_sk.pem              PRIVATE key (not in git; may be a link)
+│   │   └── device_signature.h      this board's signature (generated, not in git)
+│   ├── tools/embed_pubkey.py       PUBLIC key -> manufacturer_key.h
 │   ├── src/
 │   └── third_party/tweetnacl/
-├── main/                           console demo
-└── device_signature.h.example      template for device_signature.h
+├── tools/
+│   ├── gen_keys.ps1                creates the key pair
+│   ├── sign_mac.ps1                signs a board MAC -> device_signature.h
+│   └── generate_device_signature.ps1  finds the board and signs it
+└── main/                           console demo
 ```
 
 ## Keys and certificates
 
-The manufacturer key pair lives in `certs/` — this is the only place the
-build and the tools read it from. **None of the keys is stored in git.**
+The manufacturer key pair and the per-board signature live in
+`components/ed25519/certs/` — the component reads them from there, wherever the
+component was downloaded to. **None of the keys is stored in git.**
 
 | File | What | In git |
 |---|---|---|
 | `certs/mfr_pk.pem` | manufacturer **PUBLIC** key (`BEGIN PUBLIC KEY`) | no |
 | `certs/mfr_sk.pem` | manufacturer **PRIVATE** key (`BEGIN PRIVATE KEY`) | no |
-| `certs/device_signature.bin` | per-board signature (64 bytes) | no |
+| `certs/device_signature.h` | this board's signature (generated) | no |
+| `certs/device_signature.h.example` | template of the signature | **yes** |
 
-`manufacturer_key.h` is generated from `certs/mfr_pk.pem` at build time
-(`tools/embed_pubkey.py`), so the public key exists only in `certs/`.
+On a developer machine the `.pem` files can be **links** to one shared folder
+(e.g. `D:\MIDCA_IDF\certs`) so the keys are not copied around. That is a local
+convenience — the component itself only requires the files to be present in
+`certs/`.
 
 **Never publish `mfr_sk.pem`.** Anyone with the private key can sign any
-deviceId and the manufacturer check becomes meaningless.
+`deviceId`, and the manufacturer check becomes meaningless.
 
-A fresh clone has no keys: the build stops with a bilingual message until you
-put them into `certs/`.
+A fresh clone has no keys and no signature: the build stops with a bilingual
+message telling exactly where to put each missing file.
 
 ## Create the keys (first time)
 
 ```powershell
-.\tools\gen_keys.ps1     # certs/mfr_sk.pem + certs/mfr_pk.pem
+.\tools\gen_keys.ps1     # writes mfr_sk.pem + mfr_pk.pem into components/ed25519/certs
 ```
 
 If keys already exist, `-Force` overwrites them (old ones are backed up).
 Changing the keys invalidates all previous `device_signature.h`.
 
 If you already have the manufacturer key pair, just copy `mfr_pk.pem` and
-`mfr_sk.pem` into `certs/` — no need to generate new ones.
+`mfr_sk.pem` into `components/ed25519/certs/` — no need to generate new ones.
 
 ## Sign a board
+
+A signature is unique to a board's MAC, so it cannot be committed. Generate it
+with the tool — manually, or automatically.
+
+**Manual** (explicit MAC or deviceId):
 
 ```powershell
 .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
 ```
 
-Reads `certs/mfr_sk.pem`, signs the deviceId (MAC) and writes
-`components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
+**Automatic** (finds the connected board via esptool):
+
+```powershell
+.\tools\generate_device_signature.ps1
+```
+
+Both write `components/ed25519/certs/device_signature.h` (+ the raw
+`device_signature.bin`). The committed `device_signature.h.example` is only a
+template — it shows the format and is never compiled.
 
 ### Re-sign / update the signature
 
 `device_signature.h` is per-board: a firmware signed for one board fails on
-another (the check prints `[ALERT ED25519]`). Re-sign with the target board's MAC (or
-deviceId) and rebuild:
+another (the check prints `[ALERT ED25519]`). Re-sign with the target board's MAC
+(or deviceId) and rebuild:
 
 ```powershell
 .\tools\sign_mac.ps1 -Mac <MAC or deviceId>
@@ -125,7 +142,8 @@ Returns `Ed25519Result`: `Ok`, `BadArgument`, `SignatureMissing`, `SignatureInva
 
 ## Use as a component
 
-In another ESP-IDF project:
+In another ESP-IDF project (the component is self-contained, so it also works
+as a git dependency via the IDF component manager):
 
 ```cmake
 set(EXTRA_COMPONENT_DIRS "<path>/Ed25519/components")
@@ -136,10 +154,10 @@ and add `REQUIRES ed25519` to the consuming component.
 ## Build
 
 ```powershell
-# 1. Keys (once): certs/mfr_pk.pem + certs/mfr_sk.pem.
+# 1. Keys (once): put mfr_pk.pem + mfr_sk.pem into components/ed25519/certs/.
 .\tools\gen_keys.ps1
 
-# 2. Sign this board: components/ed25519/include/device_signature.h.
+# 2. Sign this board -> components/ed25519/certs/device_signature.h.
 .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
 
 # 3. Build and flash.
@@ -151,7 +169,8 @@ idf.py -p COMx flash monitor
 If PowerShell blocks the scripts, run them with
 `powershell -ExecutionPolicy Bypass -File .\tools\gen_keys.ps1`.
 
-Without the keys the build stops with a bilingual (EN/RU) message.
+Without the keys or the signature the build stops with a bilingual (EN/RU)
+message.
 
 ## License
 

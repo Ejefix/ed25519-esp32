@@ -14,13 +14,12 @@
 - `ed25519::signature(out)` — прочитать подпись производителя, зашитую в
   прошивку для этой платы (из `device_signature.h`).
 - Внутри — TweetNaCl (`crypto_sign_open`), без динамического выделения памяти.
-- Демо-консоль: ввести `<MAC|deviceId> <128 hex>` и получить `valid` / `invalid`
-  (вывод на английском).
+- Демо-консоль: ввести `<MAC|deviceId> <128 hex>` и получить `valid` / `invalid`.
 
 ## Как это работает
 
 - Открытый ключ производителя — `manufacturer_key.h` (32 байта), генерируется
-  из `certs/mfr_pk.pem`.
+  из ОТКРЫТОГО ключа при сборке.
 - Подписываемое сообщение — `deviceId`: MAC платы как little-endian `uint64`,
   затем big-endian (8 байт).
 - Проверка — TweetNaCl (`crypto_sign_open`), см.
@@ -31,72 +30,88 @@
 ```
 Ed25519/
 ├── CMakeLists.txt                  проект (ESP-IDF)
-├── certs/                          ключи производителя (в git их нет)
-│   ├── mfr_pk.pem                  ОТКРЫТЫЙ ключ производителя
-│   ├── mfr_sk.pem                  ЗАКРЫТЫЙ ключ производителя
-│   └── README.md
-├── tools/
-│   ├── gen_keys.ps1                создаёт пару ключей в certs/
-│   ├── sign_mac.ps1                подписывает MAC платы -> device_signature.h
-│   └── embed_pubkey.py             certs/mfr_pk.pem -> manufacturer_key.h
 ├── components/ed25519/             переиспользуемый компонент
 │   ├── include/
 │   │   ├── ed25519.h               C++-фасад (namespace ed25519)
-│   │   ├── manufacturer_key.h      из certs/mfr_pk.pem (в git не хранится)
+│   │   ├── ed25519_result.h
 │   │   ├── manufacturer_signature.h
-│   │   ├── device_signature.h      подпись платы (в git не хранится)
-│   │   └── ed25519_result.h
+│   │   └── manufacturer_key.h      из ОТКРЫТОГО ключа (в git не хранится)
+│   ├── certs/                      ключи и подпись (см. ниже)
+│   │   ├── README.md               «что сюда положить» (в git)
+│   │   ├── device_signature.h.example  шаблон (в git)
+│   │   ├── mfr_pk.pem              ОТКРЫТЫЙ ключ (в git нет; может быть ссылкой)
+│   │   ├── mfr_sk.pem              ЗАКРЫТЫЙ ключ (в git нет; может быть ссылкой)
+│   │   └── device_signature.h      подпись этой платы (генерируется, в git нет)
+│   ├── tools/embed_pubkey.py       ОТКРЫТЫЙ ключ -> manufacturer_key.h
 │   ├── src/
 │   └── third_party/tweetnacl/
-├── main/                           консольное демо
-└── device_signature.h.example      шаблон для device_signature.h
+├── tools/
+│   ├── gen_keys.ps1                создаёт пару ключей
+│   ├── sign_mac.ps1                подписывает MAC платы -> device_signature.h
+│   └── generate_device_signature.ps1  находит плату и подписывает её
+└── main/                           консольное демо
 ```
 
 ## Ключи и сертификаты
 
-Пара ключей производителя лежит в `certs/` — это единственное место, откуда
-их берут сборка и скрипты. **Ни один ключ в git не хранится.**
+Пара ключей производителя и подпись платы лежат в `components/ed25519/certs/` —
+компонент читает их оттуда, куда бы его ни скачали. **Ни один ключ в git не
+хранится.**
 
 | Файл | Что это | В git |
 |---|---|---|
 | `certs/mfr_pk.pem` | **ОТКРЫТЫЙ** ключ производителя (`BEGIN PUBLIC KEY`) | нет |
 | `certs/mfr_sk.pem` | **ЗАКРЫТЫЙ** ключ производителя (`BEGIN PRIVATE KEY`) | нет |
-| `certs/device_signature.bin` | подпись MAC конкретной платы (64 байта) | нет |
+| `certs/device_signature.h` | подпись этой платы (генерируется) | нет |
+| `certs/device_signature.h.example` | шаблон подписи | **да** |
 
-`manufacturer_key.h` генерируется из `certs/mfr_pk.pem` при сборке
-(`tools/embed_pubkey.py`), поэтому открытый ключ существует только в `certs/`.
+На машине разработчика `.pem`-файлы можно сделать **ссылками** на один общий
+каталог (например `D:\MIDCA_IDF\certs`), чтобы не копировать ключи. Это локальное
+удобство — сам компонент лишь требует, чтобы файлы лежали в `certs/`.
 
 **Никогда не публикуйте `mfr_sk.pem`.** Кто получит закрытый ключ — сможет
-подписать любой deviceId, и проверка «наша ли плата» станет бессмысленной.
+подписать любой `deviceId`, и проверка «наша ли плата» станет бессмысленной.
 
-В свежем клоне ключей нет: сборка остановится с сообщением на двух языках,
-пока вы не положите их в `certs/`.
+В свежем клоне нет ни ключей, ни подписи: сборка остановится с сообщением на
+двух языках, где точно указано, какой файл и куда положить.
 
 ## Создать ключи (первый раз)
 
 ```powershell
-.\tools\gen_keys.ps1     # certs/mfr_sk.pem + certs/mfr_pk.pem
+.\tools\gen_keys.ps1     # пишет mfr_sk.pem + mfr_pk.pem в components/ed25519/certs
 ```
 
-Если ключи уже есть, `-Force` перезапишет (старые сохранятся как `*.bak-*`).
-Смена ключей делает недействительными все прежние `device_signature.h`.
+Если ключи уже есть — `-Force` перезапишет (старые сохранятся). Смена ключей
+делает недействительными все прежние `device_signature.h`.
 
-Если у вас уже есть пара ключей производителя — просто скопируйте
-`mfr_pk.pem` и `mfr_sk.pem` в `certs/`, генерировать новые не нужно.
+Если пара ключей уже есть — просто скопируйте `mfr_pk.pem` и `mfr_sk.pem` в
+`components/ed25519/certs/`, генерировать заново не нужно.
 
 ## Подписать плату
+
+Подпись уникальна для MAC платы, поэтому в git её не кладут. Генерируется
+инструментом — вручную или автоматически.
+
+**Вручную** (явный MAC или deviceId):
 
 ```powershell
 .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
 ```
 
-Читает `certs/mfr_sk.pem`, подписывает deviceId (MAC) и пишет
-`components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
+**Автоматически** (сам найдёт подключённую плату через esptool):
+
+```powershell
+.\tools\generate_device_signature.ps1
+```
+
+Оба пишут `components/ed25519/certs/device_signature.h` (+ сырой
+`device_signature.bin`). Закоммиченный `device_signature.h.example` — только
+шаблон: показывает формат и не компилируется.
 
 ### Переподписать / обновить подпись
 
 `device_signature.h` — под конкретную плату: прошивка, подписанная под одну
-плату, не пройдёт проверку на другой (в логе будет `[ALERT ED25519]`). Переподпишите
+плату, не пройдёт проверку на другой (в логе `[ALERT ED25519]`). Переподпишите
 под нужную плату и пересоберите:
 
 ```powershell
@@ -126,7 +141,8 @@ namespace ed25519
 
 ## Подключение как компонент
 
-В другом проекте ESP-IDF:
+В другом проекте ESP-IDF (компонент самодостаточен, поэтому работает и как
+git-зависимость через компонентный менеджер):
 
 ```cmake
 set(EXTRA_COMPONENT_DIRS "<path>/Ed25519/components")
@@ -137,10 +153,10 @@ set(EXTRA_COMPONENT_DIRS "<path>/Ed25519/components")
 ## Сборка
 
 ```powershell
-# 1. Ключи (один раз): certs/mfr_pk.pem + certs/mfr_sk.pem.
+# 1. Ключи (один раз): положить mfr_pk.pem + mfr_sk.pem в components/ed25519/certs/.
 .\tools\gen_keys.ps1
 
-# 2. Подписать эту плату: components/ed25519/include/device_signature.h.
+# 2. Подписать эту плату -> components/ed25519/certs/device_signature.h.
 .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
 
 # 3. Собрать и прошить.
@@ -152,7 +168,8 @@ idf.py -p COMx flash monitor
 Если PowerShell блокирует скрипты, запустите так:
 `powershell -ExecutionPolicy Bypass -File .\tools\gen_keys.ps1`.
 
-Без ключей сборка останавливается с сообщением на английском и русском.
+Без ключей или без подписи сборка останавливается с сообщением на английском и
+русском.
 
 ## Лицензия
 
