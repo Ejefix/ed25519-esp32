@@ -15,6 +15,12 @@ device_signature.h
 sig.bin
 *.bin
 
+# Ключи производителя — в git их нет, кладутся вручную в certs/.
+# Открытый ключ тоже не храним: manufacturer_key.h генерируется из certs/mfr_pk.pem.
+certs/mfr_pk.pem
+certs/mfr_sk.pem
+components/ed25519/include/manufacturer_key.h
+
 # Резервные копии и логи
 sdkconfig.bak-*
 sdkconfig.defaults.bak-*

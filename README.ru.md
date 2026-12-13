@@ -27,10 +27,16 @@
 ```
 Ed25519/
 ├── CMakeLists.txt                  проект (ESP-IDF)
+├── certs/
+│   ├── mfr_pk.pem                  ОТКРЫТЫЙ ключ производителя (в git)
+│   ├── mfr_sk.pem                  ЗАКРЫТЫЙ ключ (в .gitignore)
+│   └── README.md
+├── tools/
+│   └── sign_mac.ps1                подписывает MAC платы -> device_signature.h
 ├── components/ed25519/             переиспользуемый компонент
 │   ├── include/
 │   │   ├── ed25519.h               C++-фасад (namespace ed25519)
-│   │   ├── manufacturer_key.h      открытый ключ производителя
+│   │   ├── manufacturer_key.h      открытый ключ (из certs/mfr_pk.pem)
 │   │   ├── manufacturer_signature.h
 │   │   ├── device_signature.h      подпись платы (в git не хранится)
 │   │   └── init_result.h
@@ -39,6 +45,33 @@ Ed25519/
 ├── main/                           консольное демо
 └── device_signature.h.example      шаблон для device_signature.h
 ```
+
+## Ключи и сертификаты
+
+Пара ключей производителя лежит в `certs/` — это единственное место, откуда
+их берут сборка и скрипты.
+
+| Файл | Что это | В git |
+|---|---|---|
+| `certs/mfr_pk.pem` | открытый ключ (`BEGIN PUBLIC KEY`, Ed25519) | да — он публичный |
+| `certs/mfr_sk.pem` | закрытый ключ (`BEGIN PRIVATE KEY`) | **нет** — секрет |
+| `certs/device_signature.bin` | подпись MAC конкретной платы | нет |
+
+**Никогда не коммитьте `mfr_sk.pem`.** Кто получит закрытый ключ — сможет
+подписать любой deviceId, и проверка «наша ли плата» станет бессмысленной.
+Положите его в `certs/` локально — он уже в `.gitignore`.
+
+Открытый ключ, зашитый в `manufacturer_key.h`, — это 32 байта из
+`certs/mfr_pk.pem`.
+
+## Подписать плату
+
+```powershell
+.\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
+```
+
+Читает `certs/mfr_sk.pem`, подписывает deviceId (MAC) и пишет
+`components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
 
 ## API
 

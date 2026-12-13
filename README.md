@@ -27,10 +27,16 @@ address) using the manufacturer's public key.
 ```
 Ed25519/
 ├── CMakeLists.txt                  project (ESP-IDF)
+├── certs/
+│   ├── mfr_pk.pem                  manufacturer PUBLIC key (committed)
+│   ├── mfr_sk.pem                  manufacturer PRIVATE key (git-ignored)
+│   └── README.md
+├── tools/
+│   └── sign_mac.ps1                signs a board MAC -> device_signature.h
 ├── components/ed25519/             the reusable component
 │   ├── include/
 │   │   ├── ed25519.h               C++ facade (namespace ed25519)
-│   │   ├── manufacturer_key.h      manufacturer public key
+│   │   ├── manufacturer_key.h      manufacturer public key (from certs/mfr_pk.pem)
 │   │   ├── manufacturer_signature.h
 │   │   ├── device_signature.h      per-board signature (git-ignored)
 │   │   └── init_result.h
@@ -39,6 +45,33 @@ Ed25519/
 ├── main/                           console demo
 └── device_signature.h.example      template for device_signature.h
 ```
+
+## Keys and certificates
+
+The manufacturer key pair lives in `certs/` — this is the only place the
+build and the tools read it from.
+
+| File | What | In git |
+|---|---|---|
+| `certs/mfr_pk.pem` | public key (`BEGIN PUBLIC KEY`, Ed25519) | yes — it is public |
+| `certs/mfr_sk.pem` | private key (`BEGIN PRIVATE KEY`) | **no** — a secret |
+| `certs/device_signature.bin` | per-board signature | no |
+
+**Never commit `mfr_sk.pem`.** Anyone with the private key can sign any
+deviceId and the manufacturer check becomes meaningless. Put it into `certs/`
+locally — it is already in `.gitignore`.
+
+The public key baked into `manufacturer_key.h` is the 32-byte key from
+`certs/mfr_pk.pem`.
+
+## Sign a board
+
+```powershell
+.\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
+```
+
+Reads `certs/mfr_sk.pem`, signs the deviceId (MAC) and writes
+`components/ed25519/include/device_signature.h` + `certs/device_signature.bin`.
 
 ## API
 
