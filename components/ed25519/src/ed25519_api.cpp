@@ -32,7 +32,12 @@ namespace ed25519API
 
         if (!loaded)
         {
-            ManufacturerSignature::init(); // signature from device_signature.h
+            const Ed25519Result load = ManufacturerSignature::init(); // signature from device_signature.h
+            if (load != Ed25519Result::Ok)
+            {
+                return load; // нет/битая подпись — сообщаем наверх, не молчим
+            }
+
             loaded = true;
         }
 
