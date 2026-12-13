@@ -64,6 +64,15 @@ Ed25519/
 Открытый ключ, зашитый в `manufacturer_key.h`, — это 32 байта из
 `certs/mfr_pk.pem`.
 
+## Создать ключи (первый раз)
+
+```powershell
+.\tools\gen_keys.ps1     # certs/mfr_sk.pem + certs/mfr_pk.pem
+```
+
+Если ключи уже есть, `-Force` перезапишет (старые сохранятся как `*.bak-*`).
+Смена ключей делает недействительными все прежние `device_signature.h`.
+
 ## Подписать плату
 
 ```powershell

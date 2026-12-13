@@ -64,6 +64,15 @@ locally — it is already in `.gitignore`.
 The public key baked into `manufacturer_key.h` is the 32-byte key from
 `certs/mfr_pk.pem`.
 
+## Create the keys (first time)
+
+```powershell
+.\tools\gen_keys.ps1     # certs/mfr_sk.pem + certs/mfr_pk.pem
+```
+
+If keys already exist, `-Force` overwrites them (old ones are backed up).
+Changing the keys invalidates all previous `device_signature.h`.
+
 ## Sign a board
 
 ```powershell

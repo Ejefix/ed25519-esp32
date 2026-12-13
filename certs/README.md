@@ -16,6 +16,19 @@ and the tools read it from. Neither key is stored in git.
 **Never commit `mfr_sk.pem`.** Anyone with the private key can sign any
 `deviceId`, and the manufacturer check becomes meaningless.
 
+## Create the keys (first time)
+
+```powershell
+.\tools\gen_keys.ps1
+```
+
+Creates `certs/mfr_sk.pem` and `certs/mfr_pk.pem` with openssl
+(`genpkey -algorithm ED25519`). If keys already exist, `-Force` overwrites them
+(old ones are backed up as `*.bak-<timestamp>`).
+
+Changing the keys invalidates all previous `device_signature.h` — sign the
+boards again.
+
 ## Sign a board
 
 ```powershell
@@ -42,6 +55,19 @@ Reads `certs/mfr_sk.pem`, signs the deviceId (MAC) and writes
 
 **Никогда не коммитьте `mfr_sk.pem`.** Кто получит закрытый ключ — сможет
 подписать любой `deviceId`, и проверка «наша ли плата» станет бессмысленной.
+
+## Создать ключи (первый раз)
+
+```powershell
+.\tools\gen_keys.ps1
+```
+
+Создаёт `certs/mfr_sk.pem` и `certs/mfr_pk.pem` через openssl
+(`genpkey -algorithm ED25519`). Если ключи уже есть — `-Force` перезапишет
+(старые сохранятся как `*.bak-<время>`).
+
+Смена ключей делает недействительными все прежние `device_signature.h` —
+платы надо подписать заново.
 
 ## Подписать плату
 
