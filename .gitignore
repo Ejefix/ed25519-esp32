@@ -9,16 +9,14 @@ dependencies.lock
 .cache/
 .vscode/
 
-# Подпись платы и её сырой вид — генерируются под конкретный MAC, в git не кладём.
-# Шаблон: device_signature.h.example
-device_signature.h
-sig.bin
+# Ключи, сертификаты и бинарные подписи — нигде в git не пушим.
+*.pem
 *.bin
 
-# Ключи производителя — в git их нет, кладутся вручную в certs/.
-# Открытый ключ тоже не храним: manufacturer_key.h генерируется из certs/mfr_pk.pem.
-certs/mfr_pk.pem
-certs/mfr_sk.pem
+# Подпись платы генерируется под конкретный MAC — в git не кладём.
+device_signature.h
+
+# Сгенерированный заголовок открытого ключа.
 components/ed25519/include/manufacturer_key.h
 
 # Резервные копии и логи

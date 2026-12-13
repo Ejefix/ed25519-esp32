@@ -1,9 +1,10 @@
 ﻿# sign_mac.ps1 - sign a board MAC with the manufacturer key.
 #
-# Reads <project>/certs/mfr_sk.pem (the only place for the private key), signs
+# Reads <project>/components/ed25519/certs/mfr_sk.pem (the only place for the
+# private key), signs
 # the deviceId (8 bytes BE) and writes:
 #
-#   <OutDir>/device_signature.h          (default: <project>/certs)
+#   <OutDir>/device_signature.h          (default: components/ed25519/certs)
 #   <project>/certs/device_signature.bin (the canonical record of the key use)
 #
 # The header lands in certs/ of the project that builds the firmware: the
@@ -24,12 +25,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$keyPath = Join-Path $projectRoot "certs\mfr_sk.pem"
+$certsDir = Join-Path $projectRoot "components\ed25519\certs"
+$keyPath = Join-Path $certsDir "mfr_sk.pem"
 $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
-$sigBin = Join-Path $projectRoot "certs\device_signature.bin"
+$sigBin = Join-Path $certsDir "device_signature.bin"
 
 if (-not $OutDir) {
-    $OutDir = Join-Path $projectRoot "certs"
+    $OutDir = $certsDir
 }
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 $header = Join-Path $OutDir "device_signature.h"
