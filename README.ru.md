@@ -45,7 +45,7 @@ Ed25519/
 │   │   ├── manufacturer_key.h      из certs/mfr_pk.pem (в git не хранится)
 │   │   ├── manufacturer_signature.h
 │   │   ├── device_signature.h      подпись платы (в git не хранится)
-│   │   └── init_result.h
+│   │   └── ed25519_result.h
 │   ├── src/
 │   └── third_party/tweetnacl/
 ├── main/                           консольное демо
@@ -96,7 +96,7 @@ Ed25519/
 ### Переподписать / обновить подпись
 
 `device_signature.h` — под конкретную плату: прошивка, подписанная под одну
-плату, не пройдёт проверку на другой (в логе будет `[ALERT]`). Переподпишите
+плату, не пройдёт проверку на другой (в логе будет `[ALERT ED25519]`). Переподпишите
 под нужную плату и пересоберите:
 
 ```powershell
@@ -115,12 +115,14 @@ namespace ed25519
     constexpr std::size_t kSignatureSize = 64;
 
     // Проверить подпись над deviceId (MAC как uint64).
-    bool verify(uint64_t deviceId, const uint8_t *signature);
+    Ed25519Result verify(uint64_t deviceId, const uint8_t *signature);
 
     // Прочитать подпись производителя, зашитую в эту прошивку.
-    bool signature(uint8_t out[kSignatureSize]);
+    Ed25519Result signature(uint8_t out[kSignatureSize]);
 }
 ```
+
+Возвращает `Ed25519Result`: `Ok`, `BadArgument`, `SignatureMissing`, `SignatureInvalid`.
 
 ## Подключение как компонент
 

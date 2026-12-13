@@ -44,7 +44,7 @@ Ed25519/
 │   │   ├── manufacturer_key.h      generated from certs/mfr_pk.pem (not in git)
 │   │   ├── manufacturer_signature.h
 │   │   ├── device_signature.h      per-board signature (not in git)
-│   │   └── init_result.h
+│   │   └── ed25519_result.h
 │   ├── src/
 │   └── third_party/tweetnacl/
 ├── main/                           console demo
@@ -95,7 +95,7 @@ Reads `certs/mfr_sk.pem`, signs the deviceId (MAC) and writes
 ### Re-sign / update the signature
 
 `device_signature.h` is per-board: a firmware signed for one board fails on
-another (the check prints `[ALERT]`). Re-sign with the target board's MAC (or
+another (the check prints `[ALERT ED25519]`). Re-sign with the target board's MAC (or
 deviceId) and rebuild:
 
 ```powershell
@@ -114,12 +114,14 @@ namespace ed25519
     constexpr std::size_t kSignatureSize = 64;
 
     // Verify a signature over deviceId (MAC as uint64).
-    bool verify(uint64_t deviceId, const uint8_t *signature);
+    Ed25519Result verify(uint64_t deviceId, const uint8_t *signature);
 
     // Read the manufacturer signature baked into this firmware.
-    bool signature(uint8_t out[kSignatureSize]);
+    Ed25519Result signature(uint8_t out[kSignatureSize]);
 }
 ```
+
+Returns `Ed25519Result`: `Ok`, `BadArgument`, `SignatureMissing`, `SignatureInvalid`.
 
 ## Use as a component
 
