@@ -14,24 +14,24 @@
 #include "manufacturer_signature.h"
 
 /*
- * Ed25519 — автономный проект для платы.
+ * Ed25519 — standalone board project.
  *
- * При старте выводит подпись производителя этой платы (для справки).
- * Затем в консоли принимает пару: <deviceId|MAC> <подпись 128 hex>
- * и проверяет подпись открытым ключом производителя для указанного MAC.
- * Выводит "верно" или "неверно".
+ * At boot it prints this board's manufacturer signature (for reference).
+ * It then accepts a pair in the console: <deviceId|MAC> <signature 128 hex>
+ * and verifies the signature with the manufacturer public key for that MAC.
+ * It prints "valid" or "invalid".
  *
- * Формат строки (два поля через пробел):
- *   75392978027992 c2ce6163...   — deviceId числом
- *   d8:85:ac:cb:91:44 c2ce...    — MAC через двоеточия
+ * Input format (two fields separated by a space):
+ *   75392978027992 c2ce6163...   — deviceId as a number
+ *   d8:85:ac:cb:91:44 c2ce...    — MAC with colons
  *
- * Консоль — встроенный USB-Serial-JTAG (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG),
- * строки читаются через linenoise (движок esp_console).
+ * Console: the built-in USB-Serial-JTAG (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG);
+ * lines are read through linenoise (the esp_console engine).
  */
 
 namespace
 {
-    // Свой deviceId: MAC как uint64 (little-endian), как в get_mac_ESP().
+    // Local deviceId: MAC as a little-endian uint64, as in get_mac_ESP().
     uint64_t ownDeviceId()
     {
         uint64_t mac = 0;
@@ -56,7 +56,7 @@ namespace
         return -1;
     }
 
-    // Разобрать 2*len hex-символов в len байт. true — успешно.
+    // Parse 2*len hex characters into len bytes. True on success.
     bool parseHex(const char *text, uint8_t *out, size_t len)
     {
         if (std::strlen(text) != len * 2)
@@ -80,12 +80,12 @@ namespace
         return true;
     }
 
-    // Разобрать MAC (aa:bb:cc:dd:ee:ff) или deviceId (число) в uint64.
+    // Parse a MAC (aa:bb:cc:dd:ee:ff) or a deviceId (number) into uint64.
     bool parseMacOrDeviceId(const char *text, uint64_t &out)
     {
         if (std::strchr(text, ':') != nullptr)
         {
-            // MAC через двоеточия -> deviceId (байты как little-endian uint64).
+            // Colon-separated MAC -> deviceId (bytes as a little-endian uint64).
             unsigned bytes[6] = {};
 
             if (std::sscanf(text, "%x:%x:%x:%x:%x:%x",
@@ -103,7 +103,7 @@ namespace
             return true;
         }
 
-        // Числом.
+        // As a number.
         char *end = nullptr;
         const unsigned long long value = std::strtoull(text, &end, 10);
 
@@ -119,12 +119,12 @@ namespace
 
 extern "C" void app_main(void)
 {
-    // Загружаем вшитую подпись производителя (device_signature.h).
+    // Load the baked-in manufacturer signature (device_signature.h).
     ManufacturerSignature::init();
 
     const uint64_t ownId = ownDeviceId();
 
-    // Консоль: движок esp_console (USB-Serial-JTAG), строки через linenoise.
+    // Console: the esp_console engine (USB-Serial-JTAG), lines via linenoise.
     esp_console_repl_config_t replConfig = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     replConfig.prompt = "";
     replConfig.max_cmdline_length = 256;
@@ -135,10 +135,10 @@ extern "C" void app_main(void)
 
     if (esp_console_new_repl_usb_serial_jtag(&devConfig, &replConfig, &repl) != ESP_OK)
     {
-        std::printf("CONSOLE: не удалось создать REPL\n");
+        std::printf("CONSOLE: failed to create REPL\n");
     }
 
-    // Сбросить остатки прошлой сессии из буфера ввода, чтобы они не попали в строку.
+    // Drain leftovers from the previous session so they do not pollute the line.
     {
         uint8_t junk[64]{};
 
@@ -147,16 +147,16 @@ extern "C" void app_main(void)
         }
     }
 
-    std::printf("\n=== Ed25519: проверка подписи производителя ===\n");
-    std::printf("своя подпись (этой платы):\n");
+    std::printf("\n=== Ed25519: manufacturer signature verification ===\n");
+    std::printf("local signature (this board):\n");
     ManufacturerSignature::print();
-    std::printf("свой deviceId: %llu\n", static_cast<unsigned long long>(ownId));
-    std::printf("Формат ввода: <deviceId|MAC> <подпись 128 hex>\n");
-    std::printf("==============================================\n");
+    std::printf("local deviceId: %llu\n", static_cast<unsigned long long>(ownId));
+    std::printf("Input format: <deviceId|MAC> <signature 128 hex>\n");
+    std::printf("===================================================\n");
 
     for (;;)
     {
-        char *line = linenoise("MAC подпись: ");
+        char *line = linenoise("MAC signature: ");
 
         if (line == nullptr)
         {
@@ -170,7 +170,7 @@ extern "C" void app_main(void)
 
             if (std::sscanf(line, "%39s %159s", macText, sigText) != 2)
             {
-                std::printf("нужно: <deviceId|MAC> <подпись 128 hex>\n");
+                std::printf("usage: <deviceId|MAC> <signature 128 hex>\n");
             }
             else
             {
@@ -179,24 +179,24 @@ extern "C" void app_main(void)
 
                 if (!parseMacOrDeviceId(macText, targetId))
                 {
-                    std::printf("неверный MAC/deviceId: %s\n", macText);
+                    std::printf("invalid MAC/deviceId: %s\n", macText);
                 }
                 else if (!parseHex(sigText, signature, sizeof(signature)))
                 {
-                    std::printf("неверная подпись: нужно ровно 128 hex-символов\n");
+                    std::printf("invalid signature: exactly 128 hex characters required\n");
                 }
                 else
                 {
                     const bool ok = ManufacturerSignature::verifyForMac(targetId, signature);
-                    std::printf("%s\n", ok ? "верно" : "неверно");
+                    std::printf("%s\n", ok ? "valid" : "invalid");
                 }
             }
         }
 
         linenoiseFree(line);
 
-        // После ответа очищаем строку ввода: убираем остатки (например, \n
-        // после \r), чтобы ничего не висело в буфере до следующего ввода.
+        // After the answer, drain the input buffer (e.g. the \n after \r) so
+        // nothing is left until the next input.
         {
             uint8_t junk[64]{};
 

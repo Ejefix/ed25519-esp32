@@ -1,15 +1,15 @@
-﻿# gen_keys.ps1 - создать пару ключей производителя (Ed25519) в certs/.
+﻿# gen_keys.ps1 - create the manufacturer Ed25519 key pair in certs/.
 #
-# Создаёт:
-#   certs/mfr_sk.pem  - ЗАКРЫТЫЙ ключ (BEGIN PRIVATE KEY), никому не отдавать
-#   certs/mfr_pk.pem  - ОТКРЫТЫЙ ключ (BEGIN PUBLIC KEY)
+# Creates:
+#   certs/mfr_sk.pem  - PRIVATE key (BEGIN PRIVATE KEY), never share it
+#   certs/mfr_pk.pem  - PUBLIC  key (BEGIN PUBLIC KEY)
 #
 # Usage:
 #   .\tools\gen_keys.ps1
-#   .\tools\gen_keys.ps1 -Force     # перезаписать существующие ключи
+#   .\tools\gen_keys.ps1 -Force     # overwrite existing keys
 #
-# ВНИМАНИЕ: новые ключи делают недействительными все прежние подписи
-# (device_signature.h), их придётся перегенерировать через sign_mac.ps1.
+# WARNING: new keys invalidate all previous signatures (device_signature.h);
+# re-sign the boards with sign_mac.ps1.
 
 param(
     [switch]$Force
@@ -24,20 +24,20 @@ $pkPath = Join-Path $certsDir "mfr_pk.pem"
 $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
 
 if (-not (Test-Path $openssl)) {
-    throw "Не найден openssl: $openssl"
+    throw "openssl not found: $openssl"
 }
 
 New-Item -ItemType Directory -Force -Path $certsDir | Out-Null
 
 if (((Test-Path $skPath) -or (Test-Path $pkPath)) -and -not $Force) {
-    throw "Ключи уже есть в certs/. Пересоздать: -Force (старые будут перезаписаны)."
+    throw "Keys already exist in certs/. Use -Force to overwrite them."
 }
 
 if ($Force) {
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
     if (Test-Path $skPath) { Copy-Item $skPath "$skPath.bak-$stamp" -Force }
     if (Test-Path $pkPath) { Copy-Item $pkPath "$pkPath.bak-$stamp" -Force }
-    Write-Host "Старые ключи сохранены как *.bak-$stamp"
+    Write-Host "Old keys backed up as *.bak-$stamp"
 }
 
 & $openssl genpkey -algorithm ED25519 -out $skPath
@@ -47,9 +47,9 @@ if ($LASTEXITCODE -ne 0) { throw "openssl genpkey failed: $LASTEXITCODE" }
 if ($LASTEXITCODE -ne 0) { throw "openssl pkey failed: $LASTEXITCODE" }
 
 Write-Host ""
-Write-Host "Готово:"
-Write-Host "  OPEN  : $pkPath"
-Write-Host "  PRIVATE: $skPath  (не коммитить, не публиковать)"
+Write-Host "Done:"
+Write-Host "  PUBLIC : $pkPath"
+Write-Host "  PRIVATE: $skPath  (do not commit, do not publish)"
 Write-Host ""
-Write-Host "Дальше подпишите плату:"
+Write-Host "Next, sign the board:"
 Write-Host "  .\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44"

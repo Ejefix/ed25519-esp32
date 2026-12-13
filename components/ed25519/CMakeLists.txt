@@ -11,12 +11,12 @@ idf_component_register(
         esp_hw_support
 )
 
-# TweetNaCl — сторонний код (public domain): собираем без предупреждений.
+# TweetNaCl is third-party code (public domain): build it without warnings.
 set_source_files_properties("third_party/tweetnacl/tweetnacl.c"
     PROPERTIES COMPILE_OPTIONS "-w")
 
-# manufacturer_key.h генерируется из certs/mfr_pk.pem (в git заголовка нет).
-# Так открытый ключ живёт только в certs/, а не в исходниках.
+# manufacturer_key.h is generated from certs/mfr_pk.pem (the header is not in git).
+# So the public key lives only in certs/, not in the sources.
 idf_build_get_property(_python PYTHON)
 
 set(_pubkey_pem "${CMAKE_CURRENT_LIST_DIR}/../../certs/mfr_pk.pem")

@@ -3,10 +3,10 @@
 #include "esp_random.h"
 
 /*
- * randombytes для TweetNaCl.
+ * randombytes for TweetNaCl.
  *
- * Нужен только crypto_sign (подпись), которую мы не используем, но символ
- * должен существовать, иначе не соберётся tweetnacl.c.
+ * Only crypto_sign (signing) needs it, and we do not use that, but the symbol
+ * must exist or tweetnacl.c will not link.
  */
 void randombytes(unsigned char *buf, unsigned long long len)
 {

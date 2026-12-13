@@ -1,17 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
 
-# Отдельный проект Ed25519: прямая прошивка через свой main/.
-# Библиотека лежит в components/ed25519/ (её же подключают другие прошивки).
+# Standalone Ed25519 project: flash directly through its own main/.
+# The library lives in components/ed25519/ and can be required by other firmware.
 #
-# Состав:
-#   certs/                 — ключи производителя (в git их нет, кладутся вручную)
-#   main/                  — приложение (app_main, демо)
-#   components/ed25519/    — компонент: C++-фасад + ManufacturerSignature + TweetNaCl
+# Layout:
+#   certs/                 - manufacturer keys (not in git, placed manually)
+#   main/                  - application (app_main, demo)
+#   components/ed25519/    - component: C++ facade + ManufacturerSignature + TweetNaCl
 
 set(_certs_dir "${CMAKE_CURRENT_LIST_DIR}/certs")
 
-# Ключи и подпись нужны для сборки. Если их нет — говорим об этом понятно,
-# по-английски и по-русски, вместо непонятной ошибки компилятора.
+# Keys and signature are required for the build. If they are missing, say so
+# clearly (English and Russian) instead of an obscure compiler error.
 set(_missing "")
 if(NOT EXISTS "${_certs_dir}/mfr_pk.pem")
     list(APPEND _missing "certs/mfr_pk.pem")

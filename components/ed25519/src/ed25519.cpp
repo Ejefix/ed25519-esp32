@@ -1,12 +1,12 @@
-﻿#include "ed25519.h"
+#include "ed25519.h"
 
 #include "manufacturer_signature.h"
 
 #include <cstring>
 
 /*
- * Фасад между C++-API (namespace ed25519) и классом ManufacturerSignature.
- * Никакой логики здесь нет — только вызовы методов.
+ * Facade between the C++ API (namespace ed25519) and the ManufacturerSignature
+ * class. No logic here — method calls only.
  */
 
 namespace ed25519
@@ -22,7 +22,7 @@ namespace ed25519
 
         if (!loaded)
         {
-            ManufacturerSignature::init(); // подпись из device_signature.h
+            ManufacturerSignature::init(); // signature from device_signature.h
             loaded = true;
         }
 
@@ -37,4 +37,3 @@ namespace ed25519
         return true;
     }
 } // namespace ed25519
-
