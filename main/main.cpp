@@ -122,6 +122,8 @@ extern "C" void app_main(void)
     // Load the baked-in manufacturer signature (device_signature.h).
     ManufacturerSignature::init();
 
+    std::printf("[Ed25519] ready on core %d\n", static_cast<int>(xPortGetCoreID()));
+
     const uint64_t ownId = ownDeviceId();
 
     // Console: the esp_console engine (USB-Serial-JTAG), lines via linenoise.
