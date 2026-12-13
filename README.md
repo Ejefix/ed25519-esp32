@@ -66,7 +66,7 @@ component was downloaded to. **None of the keys is stored in git.**
 | `certs/device_signature.h.example` | template of the signature | **yes** |
 
 On a developer machine the `.pem` files can be **links** to one shared folder
-(e.g. `D:\MIDCA_IDF\certs`) so the keys are not copied around. That is a local
+(e.g. a folder outside the repository) so the keys are not copied around. That is a local
 convenience — the component itself only requires the files to be present in
 `certs/`.
 
