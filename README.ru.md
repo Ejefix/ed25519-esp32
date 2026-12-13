@@ -110,13 +110,22 @@ set(EXTRA_COMPONENT_DIRS "<path>/Ed25519/components")
 ## Сборка
 
 ```powershell
-# Подпись платы в git не лежит: скопировать шаблон и вписать свою подпись.
-copy device_signature.h.example device_signature.h
+# 1. Ключи (один раз): certs/mfr_pk.pem + certs/mfr_sk.pem.
+.\tools\gen_keys.ps1
 
+# 2. Подписать эту плату: components/ed25519/include/device_signature.h.
+.\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
+
+# 3. Собрать и прошить.
 idf.py set-target esp32s3
 idf.py build
 idf.py -p COMx flash monitor
 ```
+
+Если PowerShell блокирует скрипты, запустите так:
+`powershell -ExecutionPolicy Bypass -File .\tools\gen_keys.ps1`.
+
+Без ключей сборка останавливается с сообщением на английском и русском.
 
 ## Лицензия
 

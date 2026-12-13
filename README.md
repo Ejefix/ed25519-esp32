@@ -110,13 +110,22 @@ and add `REQUIRES ed25519` to the consuming component.
 ## Build
 
 ```powershell
-# The per-board signature is not in git: copy the template and fill it in.
-copy device_signature.h.example device_signature.h
+# 1. Keys (once): certs/mfr_pk.pem + certs/mfr_sk.pem.
+.\tools\gen_keys.ps1
 
+# 2. Sign this board: components/ed25519/include/device_signature.h.
+.\tools\sign_mac.ps1 -Mac D8:85:AC:CB:91:44
+
+# 3. Build and flash.
 idf.py set-target esp32s3
 idf.py build
 idf.py -p COMx flash monitor
 ```
+
+If PowerShell blocks the scripts, run them with
+`powershell -ExecutionPolicy Bypass -File .\tools\gen_keys.ps1`.
+
+Without the keys the build stops with a bilingual (EN/RU) message.
 
 ## License
 
