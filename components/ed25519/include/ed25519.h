@@ -2,6 +2,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "ed25519_result.h"
+
 /*
  * ed25519 — C++ facade for manufacturer signature verification.
  *
@@ -19,13 +21,15 @@ namespace ed25519
      * verify — check a manufacturer signature.
      * deviceId  — device id (MAC as uint64, little-endian);
      * signature — 64 bytes of the Ed25519 signature.
-     * Returns true if the signature is valid for this deviceId, false otherwise.
+     * Returns Ok when the signature is valid for this deviceId,
+     * SignatureInvalid when it does not match, BadArgument otherwise.
      */
-    bool verify(uint64_t deviceId, const uint8_t *signature);
+    Ed25519Result verify(uint64_t deviceId, const uint8_t *signature);
 
     /*
      * signature — fill out with the local manufacturer signature (64 bytes).
-     * Returns true if the signature exists and was copied to out, false if not.
+     * Returns Ok when the signature was copied, SignatureMissing when the
+     * firmware has no signature, BadArgument for a null pointer.
      */
-    bool signature(uint8_t out[kSignatureSize]);
+    Ed25519Result signature(uint8_t out[kSignatureSize]);
 } // namespace ed25519

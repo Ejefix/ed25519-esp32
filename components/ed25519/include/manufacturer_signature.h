@@ -2,6 +2,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "ed25519_result.h"
+
 /*
  * ManufacturerSignature — manufacturer signature holder.
  *
@@ -28,7 +30,7 @@ public:
      * What it does: copies the signature from the firmware into a static buffer.
      * Returns true if the signature was taken.
      */
-    static bool init();
+    static Ed25519Result init();
 
     // valid — the signature has been read.
     static bool valid();
@@ -49,7 +51,7 @@ public:
      * MAC reversed) — exactly what sign_mac.ps1 signs.
      * Returns true if the signature is valid for this MAC.
      */
-    static bool verifyForMac(const uint64_t mac, const uint8_t *signature);
+    static Ed25519Result verifyForMac(const uint64_t mac, const uint8_t *signature);
 
 private:
     static constexpr size_t kLength = 64; // Ed25519 signature length, bytes

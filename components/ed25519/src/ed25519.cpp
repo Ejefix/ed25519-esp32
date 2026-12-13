@@ -11,13 +11,23 @@
 
 namespace ed25519
 {
-    bool verify(uint64_t deviceId, const uint8_t *signature)
+    Ed25519Result verify(uint64_t deviceId, const uint8_t *signature)
     {
+        if (signature == nullptr || deviceId == 0)
+        {
+            return Ed25519Result::BadArgument;
+        }
+
         return ManufacturerSignature::verifyForMac(deviceId, signature);
     }
 
-    bool signature(uint8_t out[kSignatureSize])
+    Ed25519Result signature(uint8_t out[kSignatureSize])
     {
+        if (out == nullptr)
+        {
+            return Ed25519Result::BadArgument;
+        }
+
         static bool loaded = false;
 
         if (!loaded)
@@ -28,12 +38,12 @@ namespace ed25519
 
         const uint8_t *sig = ManufacturerSignature::data();
 
-        if (sig == nullptr || out == nullptr)
+        if (sig == nullptr)
         {
-            return false;
+            return Ed25519Result::SignatureMissing;
         }
 
         std::memcpy(out, sig, kSignatureSize);
-        return true;
+        return Ed25519Result::Ok;
     }
 } // namespace ed25519

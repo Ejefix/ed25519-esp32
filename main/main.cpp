@@ -187,7 +187,7 @@ extern "C" void app_main(void)
                 }
                 else
                 {
-                    const bool ok = ManufacturerSignature::verifyForMac(targetId, signature);
+                    const bool ok = ManufacturerSignature::verifyForMac(targetId, signature) == Ed25519Result::Ok;
                     std::printf("%s\n", ok ? "valid" : "invalid");
                 }
             }

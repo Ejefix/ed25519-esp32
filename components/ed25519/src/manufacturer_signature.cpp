@@ -17,7 +17,7 @@ bool ManufacturerSignature::ready{false};
 // The signature is baked into the firmware — its length must match Ed25519.
 static_assert(sizeof(kDeviceSignature) == 64, "device_signature.h must contain 64 bytes");
 
-bool ManufacturerSignature::init()
+Ed25519Result ManufacturerSignature::init()
 {
     ready = false;
     std::memset(signature, 0, sizeof(signature));
@@ -30,7 +30,7 @@ bool ManufacturerSignature::init()
 
     std::printf("[SIG] manufacturer signature taken from the firmware\n");
     print();
-    return true;
+    return Ed25519Result::Ok;
 }
 
 bool ManufacturerSignature::valid()
@@ -67,11 +67,11 @@ void ManufacturerSignature::print()
     std::printf("[SIG] sig = %s\n", text);
 }
 
-bool ManufacturerSignature::verifyForMac(const uint64_t mac, const uint8_t *signature)
+Ed25519Result ManufacturerSignature::verifyForMac(const uint64_t mac, const uint8_t *signature)
 {
     if (mac == 0 || signature == nullptr)
     {
-        return false;
+        return Ed25519Result::BadArgument;
     }
 
     // get_mac_ESP() returns deviceId: the MAC read as a little-endian uint64.
@@ -92,6 +92,7 @@ bool ManufacturerSignature::verifyForMac(const uint64_t mac, const uint8_t *sign
     unsigned long long openedLen = 0;
 
     // Returns 0 when the signature is valid.
-    return crypto_sign_open(opened, &openedLen, signedMessage, sizeof(signedMessage),
-                            kManufacturerPublicKey) == 0;
+    const bool valid = crypto_sign_open(opened, &openedLen, signedMessage, sizeof(signedMessage),
+                                       kManufacturerPublicKey) == 0;
+    return valid ? Ed25519Result::Ok : Ed25519Result::SignatureInvalid;
 }
