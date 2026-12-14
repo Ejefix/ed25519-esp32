@@ -54,7 +54,7 @@ public:
     static Ed25519Result verifyForMac(const uint64_t mac, const uint8_t *signature);
 
 private:
-    static constexpr size_t kLength = 64; // Ed25519 signature length, bytes
-    static uint8_t signature[kLength];    // the signature itself
+    static constexpr size_t mLength = 64; // Ed25519 signature length, bytes
+    static uint8_t signature[mLength];    // the signature itself
     static bool ready;                    // signature has been read
 };

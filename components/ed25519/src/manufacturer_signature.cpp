@@ -11,7 +11,7 @@ extern "C"
 #include "tweetnacl.h"
 }
 
-uint8_t ManufacturerSignature::signature[kLength]{};
+uint8_t ManufacturerSignature::signature[mLength]{};
 bool ManufacturerSignature::ready{false};
 
 // The signature is baked into the firmware — its length must match Ed25519.
@@ -25,7 +25,7 @@ Ed25519Result ManufacturerSignature::init()
     // The signature is baked into the firmware next to the code
     // (device_signature.h). No file is needed: the firmware is unique per
     // device, because the signature depends on its MAC.
-    std::memcpy(signature, kDeviceSignature, kLength);
+    std::memcpy(signature, kDeviceSignature, mLength);
     ready = true;
 
     std::printf("[Ed25519] manufacturer signature taken from the firmware\n");
@@ -45,7 +45,7 @@ const uint8_t *ManufacturerSignature::data()
 
 size_t ManufacturerSignature::size()
 {
-    return ready ? kLength : 0;
+    return ready ? mLength : 0;
 }
 
 void ManufacturerSignature::print()
@@ -55,13 +55,13 @@ void ManufacturerSignature::print()
         return;
     }
 
-    static const char kHex[] = "0123456789abcdef";
-    char text[kLength * 2 + 1]{};
+    static const char mHex[] = "0123456789abcdef";
+    char text[mLength * 2 + 1]{};
 
-    for (size_t i = 0; i < kLength; ++i)
+    for (size_t i = 0; i < mLength; ++i)
     {
-        text[i * 2] = kHex[signature[i] >> 4];
-        text[i * 2 + 1] = kHex[signature[i] & 0x0F];
+        text[i * 2] = mHex[signature[i] >> 4];
+        text[i * 2 + 1] = mHex[signature[i] & 0x0F];
     }
 
     std::printf("[Ed25519] sig = %s\n", text);

@@ -128,13 +128,13 @@ idf.py build
 ```cpp
 namespace ed25519API
 {
-    constexpr std::size_t kSignatureSize = 64;
+    constexpr std::size_t mSignatureSize = 64;
 
     // Verify a signature over deviceId (MAC as uint64).
     Ed25519Result verify(uint64_t deviceId, const uint8_t *signature);
 
     // Read the manufacturer signature baked into this firmware.
-    Ed25519Result signature(uint8_t out[kSignatureSize]);
+    Ed25519Result signature(uint8_t out[mSignatureSize]);
 }
 ```
 

@@ -21,7 +21,7 @@ namespace ed25519API
         return ManufacturerSignature::verifyForMac(deviceId, signature);
     }
 
-    Ed25519Result signature(uint8_t out[kSignatureSize])
+    Ed25519Result signature(uint8_t out[mSignatureSize])
     {
         if (out == nullptr)
         {
@@ -48,7 +48,7 @@ namespace ed25519API
             return Ed25519Result::SignatureMissing;
         }
 
-        std::memcpy(out, sig, kSignatureSize);
+        std::memcpy(out, sig, mSignatureSize);
         return Ed25519Result::Ok;
     }
 } // namespace ed25519API

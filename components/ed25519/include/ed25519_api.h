@@ -15,7 +15,7 @@
 namespace ed25519API
 {
     /* Ed25519 signature length, bytes. */
-    constexpr std::size_t kSignatureSize = 64;
+    constexpr std::size_t mSignatureSize = 64;
 
     /*
      * verify — check a manufacturer signature.
@@ -31,5 +31,5 @@ namespace ed25519API
      * Returns Ok when the signature was copied, SignatureMissing when the
      * firmware has no signature, BadArgument for a null pointer.
      */
-    Ed25519Result signature(uint8_t out[kSignatureSize]);
+    Ed25519Result signature(uint8_t out[mSignatureSize]);
 } // namespace ed25519API
